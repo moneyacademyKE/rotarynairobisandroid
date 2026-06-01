@@ -1,0 +1,59 @@
+com.rotarynairobis.app-activity-1.9.3-0 /Users/moe/.gradle/caches/9.5.1/transforms/036d14366c08fa85e334b566f09f1c39/transformed/activity-1.9.3/res
+com.rotarynairobis.app-navigation-runtime-ktx-2.8.3-1 /Users/moe/.gradle/caches/9.5.1/transforms/082cd7d3fbe9838cfedde17f8e341411/transformed/navigation-runtime-ktx-2.8.3/res
+com.rotarynairobis.app-profileinstaller-1.3.1-2 /Users/moe/.gradle/caches/9.5.1/transforms/090b76d82efd5d303be91abbe033ef40/transformed/profileinstaller-1.3.1/res
+com.rotarynairobis.app-lifecycle-runtime-compose-release-3 /Users/moe/.gradle/caches/9.5.1/transforms/0ddb5271b7cb68ee76f849b1bbaa821e/transformed/lifecycle-runtime-compose-release/res
+com.rotarynairobis.app-animation-core-release-4 /Users/moe/.gradle/caches/9.5.1/transforms/10a058be4b77e6b156bcb45954ea9bb0/transformed/animation-core-release/res
+com.rotarynairobis.app-lifecycle-viewmodel-compose-release-5 /Users/moe/.gradle/caches/9.5.1/transforms/11a7adba1503692183901e401fb1c12d/transformed/lifecycle-viewmodel-compose-release/res
+com.rotarynairobis.app-lifecycle-runtime-release-6 /Users/moe/.gradle/caches/9.5.1/transforms/1568722ed1dc1120af9caff810d7044a/transformed/lifecycle-runtime-release/res
+com.rotarynairobis.app-runtime-release-7 /Users/moe/.gradle/caches/9.5.1/transforms/1d59ee1be610735ea584177d830f3be0/transformed/runtime-release/res
+com.rotarynairobis.app-navigation-runtime-2.8.3-8 /Users/moe/.gradle/caches/9.5.1/transforms/2472d2e3968cda74e781a25962c9d5b9/transformed/navigation-runtime-2.8.3/res
+com.rotarynairobis.app-material-ripple-release-9 /Users/moe/.gradle/caches/9.5.1/transforms/309b1ba4c06e80e2ff618c6faedd6ad0/transformed/material-ripple-release/res
+com.rotarynairobis.app-navigation-compose-2.8.3-10 /Users/moe/.gradle/caches/9.5.1/transforms/313fd23ba89ea2df0040f9ec1b8f60d4/transformed/navigation-compose-2.8.3/res
+com.rotarynairobis.app-core-ktx-1.13.1-11 /Users/moe/.gradle/caches/9.5.1/transforms/328b7fc64d8b650be5a758e4c81be37f/transformed/core-ktx-1.13.1/res
+com.rotarynairobis.app-core-runtime-2.2.0-12 /Users/moe/.gradle/caches/9.5.1/transforms/36b1a797f0a9d9d3fdee531fabe59df4/transformed/core-runtime-2.2.0/res
+com.rotarynairobis.app-coil-base-2.7.0-13 /Users/moe/.gradle/caches/9.5.1/transforms/3c84612a7fa1624ad869b36e605e327c/transformed/coil-base-2.7.0/res
+com.rotarynairobis.app-savedstate-1.2.1-14 /Users/moe/.gradle/caches/9.5.1/transforms/42ae9356405e3471d94ea4ffd944f548/transformed/savedstate-1.2.1/res
+com.rotarynairobis.app-ui-test-manifest-1.7.4-15 /Users/moe/.gradle/caches/9.5.1/transforms/43c7aebb683eba9fe886ef5bad1f7fdf/transformed/ui-test-manifest-1.7.4/res
+com.rotarynairobis.app-lifecycle-process-2.8.6-16 /Users/moe/.gradle/caches/9.5.1/transforms/4ca7a9789c0c816a7257d75d420f13b4/transformed/lifecycle-process-2.8.6/res
+com.rotarynairobis.app-material-release-17 /Users/moe/.gradle/caches/9.5.1/transforms/508d1677a2b89c0a006fd550c41a8d7a/transformed/material-release/res
+com.rotarynairobis.app-ui-geometry-release-18 /Users/moe/.gradle/caches/9.5.1/transforms/51010f40748677d50c2ad7e4a9f5aae0/transformed/ui-geometry-release/res
+com.rotarynairobis.app-activity-ktx-1.9.3-19 /Users/moe/.gradle/caches/9.5.1/transforms/54a24ce17cf7bab5fefafa62fb9a8b4a/transformed/activity-ktx-1.9.3/res
+com.rotarynairobis.app-ui-tooling-release-20 /Users/moe/.gradle/caches/9.5.1/transforms/5c8802d850c8677442f39b5da1fe5039/transformed/ui-tooling-release/res
+com.rotarynairobis.app-lifecycle-viewmodel-savedstate-2.8.6-21 /Users/moe/.gradle/caches/9.5.1/transforms/5e0f5d00ed3958cd00c372493f800291/transformed/lifecycle-viewmodel-savedstate-2.8.6/res
+com.rotarynairobis.app-animation-release-22 /Users/moe/.gradle/caches/9.5.1/transforms/62a453ca300855ae4376ef6920e98faa/transformed/animation-release/res
+com.rotarynairobis.app-lifecycle-viewmodel-release-23 /Users/moe/.gradle/caches/9.5.1/transforms/68869dde5cedd65d8705c3d655690489/transformed/lifecycle-viewmodel-release/res
+com.rotarynairobis.app-ui-unit-release-24 /Users/moe/.gradle/caches/9.5.1/transforms/78cbee76c5d5bfdd3cd9fcefdb573436/transformed/ui-unit-release/res
+com.rotarynairobis.app-startup-runtime-1.1.1-25 /Users/moe/.gradle/caches/9.5.1/transforms/7a399911900fedb8c15727be610d278f/transformed/startup-runtime-1.1.1/res
+com.rotarynairobis.app-ui-util-release-26 /Users/moe/.gradle/caches/9.5.1/transforms/7f32735da0a5c9055292b860d1aaa3d0/transformed/ui-util-release/res
+com.rotarynairobis.app-customview-poolingcontainer-1.0.0-27 /Users/moe/.gradle/caches/9.5.1/transforms/86520e5b4766814a5522c102d37dcbfa/transformed/customview-poolingcontainer-1.0.0/res
+com.rotarynairobis.app-navigation-common-2.8.3-28 /Users/moe/.gradle/caches/9.5.1/transforms/8bb594b9cf62f548820fec349ce6c8fc/transformed/navigation-common-2.8.3/res
+com.rotarynairobis.app-ui-release-29 /Users/moe/.gradle/caches/9.5.1/transforms/8de5b210051b9c0ab455bb3654f859a3/transformed/ui-release/res
+com.rotarynairobis.app-lifecycle-livedata-core-2.8.6-30 /Users/moe/.gradle/caches/9.5.1/transforms/954135a973c7ae19b16dbe16ae79722f/transformed/lifecycle-livedata-core-2.8.6/res
+com.rotarynairobis.app-sqlite-framework-2.4.0-31 /Users/moe/.gradle/caches/9.5.1/transforms/9f8f8f438f1b71697b461c367e2a53d8/transformed/sqlite-framework-2.4.0/res
+com.rotarynairobis.app-runtime-saveable-release-32 /Users/moe/.gradle/caches/9.5.1/transforms/acc5ad53622fe422e1c3ce39e78b6404/transformed/runtime-saveable-release/res
+com.rotarynairobis.app-ui-tooling-preview-release-33 /Users/moe/.gradle/caches/9.5.1/transforms/ae0ad98bd29f6d10452601aa89d9ce57/transformed/ui-tooling-preview-release/res
+com.rotarynairobis.app-lifecycle-viewmodel-ktx-2.8.6-34 /Users/moe/.gradle/caches/9.5.1/transforms/b07df174a02d8f57f16ed8d56a275fc2/transformed/lifecycle-viewmodel-ktx-2.8.6/res
+com.rotarynairobis.app-foundation-release-35 /Users/moe/.gradle/caches/9.5.1/transforms/b34a9b35850e75f792c451ed12e27076/transformed/foundation-release/res
+com.rotarynairobis.app-ui-graphics-release-36 /Users/moe/.gradle/caches/9.5.1/transforms/b89febce007ac5b5406355254a4d9fc4/transformed/ui-graphics-release/res
+com.rotarynairobis.app-lifecycle-runtime-ktx-release-37 /Users/moe/.gradle/caches/9.5.1/transforms/c14409a923c8df03a752113c6bd8e642/transformed/lifecycle-runtime-ktx-release/res
+com.rotarynairobis.app-appcompat-resources-1.6.1-38 /Users/moe/.gradle/caches/9.5.1/transforms/c36bb54a7061b1ae48c960d3b12f7710/transformed/appcompat-resources-1.6.1/res
+com.rotarynairobis.app-emoji2-1.3.0-39 /Users/moe/.gradle/caches/9.5.1/transforms/c50bec456a0141dfd789c5ea44756e2c/transformed/emoji2-1.3.0/res
+com.rotarynairobis.app-foundation-layout-release-40 /Users/moe/.gradle/caches/9.5.1/transforms/c6c14c1c46511e92418797c01d428e19/transformed/foundation-layout-release/res
+com.rotarynairobis.app-material-icons-core-release-41 /Users/moe/.gradle/caches/9.5.1/transforms/c882157b3daaa495d791592fd6f2583b/transformed/material-icons-core-release/res
+com.rotarynairobis.app-navigation-common-ktx-2.8.3-42 /Users/moe/.gradle/caches/9.5.1/transforms/cc6b5841a8bc623deee4a0c73c99fa50/transformed/navigation-common-ktx-2.8.3/res
+com.rotarynairobis.app-ui-text-release-43 /Users/moe/.gradle/caches/9.5.1/transforms/cea77d360bba87d49095eb885837c12b/transformed/ui-text-release/res
+com.rotarynairobis.app-ui-tooling-data-release-44 /Users/moe/.gradle/caches/9.5.1/transforms/d14b81c9849891d0bcdc48d4ab372d96/transformed/ui-tooling-data-release/res
+com.rotarynairobis.app-material3-release-45 /Users/moe/.gradle/caches/9.5.1/transforms/d41826913616206fea140200f9330f3c/transformed/material3-release/res
+com.rotarynairobis.app-annotation-experimental-1.4.1-46 /Users/moe/.gradle/caches/9.5.1/transforms/d7051cd31bbd34e319b67c46a8ffffce/transformed/annotation-experimental-1.4.1/res
+com.rotarynairobis.app-sqlite-2.4.0-47 /Users/moe/.gradle/caches/9.5.1/transforms/da8a039837347908cd8f8f7ed21fc28c/transformed/sqlite-2.4.0/res
+com.rotarynairobis.app-graphics-path-1.0.1-48 /Users/moe/.gradle/caches/9.5.1/transforms/eb2f2b9f6556b96eb28301b8fbe4e134/transformed/graphics-path-1.0.1/res
+com.rotarynairobis.app-savedstate-ktx-1.2.1-49 /Users/moe/.gradle/caches/9.5.1/transforms/ed3c4ca4f2d27a85f4630d21edb67ef0/transformed/savedstate-ktx-1.2.1/res
+com.rotarynairobis.app-activity-compose-1.9.3-50 /Users/moe/.gradle/caches/9.5.1/transforms/f54da3049f47992e8c488030d50dc58a/transformed/activity-compose-1.9.3/res
+com.rotarynairobis.app-core-1.13.1-51 /Users/moe/.gradle/caches/9.5.1/transforms/ffa04abdb904b59393e054f123960b84/transformed/core-1.13.1/res
+com.rotarynairobis.app-pngs-52 /Users/moe/Desktop/rcns app/app/build/generated/res/pngs/debug
+com.rotarynairobis.app-resValues-53 /Users/moe/Desktop/rcns app/app/build/generated/res/resValues/debug
+com.rotarynairobis.app-packageDebugResources-54 /Users/moe/Desktop/rcns app/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.rotarynairobis.app-packageDebugResources-55 /Users/moe/Desktop/rcns app/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.rotarynairobis.app-debug-56 /Users/moe/Desktop/rcns app/app/build/intermediates/merged_res/debug/mergeDebugResources
+com.rotarynairobis.app-debug-57 /Users/moe/Desktop/rcns app/app/src/debug/res
+com.rotarynairobis.app-main-58 /Users/moe/Desktop/rcns app/app/src/main/res

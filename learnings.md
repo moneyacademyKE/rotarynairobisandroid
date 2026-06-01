@@ -1,0 +1,62 @@
+# learnings.md
+
+This document contains key technical learnings acquired during the development of the **RotaryNairobis** native Android app.
+
+---
+
+## 💡 SQLDelight Compile-Time & Dialect Learnings
+
+### 1. Column Aliases Require Uppercase `AS`
+* **Symptom**: SQLDelight compilation failed with error:
+  `',', <compound operator real>, FROM, GROUP, HAVING, LIMIT, ORDER, WHERE or WINDOW expected, got 'my_alias'`
+* **Cause**: In SQLDelight's SQLite dialect parser, writing column aliases in lowercase (e.g. `col as alias_name`) is not recognized as the alias keyword. Instead, the parser treats the lowercase `as` as the alias identifier itself, and then flags the subsequent `alias_name` as an unexpected token.
+* **Resolution**: Always write the alias keyword in uppercase `AS` (e.g. `col AS alias_name`).
+
+### 2. Table-Valued Functions (like `json_each`) and Aliasing
+* **Symptom**: `JOIN json_each(...) AS je` or `JOIN json_each(...) je` fails compile-time parsing with unexpected token error at the alias identifier.
+* **Cause**: The SQLDelight SQLite parser restricts standard aliasing on table-valued function targets when used inside explicit `JOIN` clauses.
+* **Resolution**: Use comma-join syntax in the `FROM` list and refer to the function's columns using the default function name prefix (e.g. `json_each.value`) without defining a custom alias:
+  ```sql
+  FROM posts p, json_each(p.photos_json)
+  JOIN media m ON m.file_name = json_each.value
+  ```
+
+### 3. De-Complecting Write Triggers in Read-Only Applications
+* **Symptom**: Trigger blocks like `CREATE TRIGGER insert_media_fact INSTEAD OF INSERT ON media BEGIN ... VALUES (NEW.col); END;` fail compilation with `No table found with name NEW`.
+* **Cause**: SQLDelight's parser struggles to resolve virtual tables like `NEW` or `OLD` inside trigger blocks without complex dialect hooks.
+* **Resolution**: Evaluate if the application is read-only. If the client code performs no insertions or updates, remove the `CREATE TRIGGER` blocks entirely from the schema spec (`.sq` file) to simplify the schema boundary and prevent compile-time failures.
+
+### 4. Explicit SQLite Dialect & JSON Module Activation
+* **Symptom**: Standard SQLite queries containing window functions `ROW_NUMBER() OVER (...)` or json helpers failed parsing.
+* **Cause**: By default, SQLDelight uses the legacy `sqlite-3-18-dialect` which does not support window functions (introduced in SQLite 3.25) or JSON extensions.
+* **Resolution**: Explicitly declare a modern dialect and load the SQLite JSON module inside the `sqldelight` Gradle block:
+  ```kotlin
+  sqldelight {
+      databases {
+          create("RcnsDatabase") {
+              packageName.set("com.rotarynairobis.app.db")
+              dialect("app.cash.sqldelight:sqlite-3-35-dialect:2.0.2")
+              module("app.cash.sqldelight:sqlite-json-module:2.0.2")
+          }
+      }
+  }
+  ```
+
+---
+
+## ⚙️ Android Gradle Plugin & Asset Database Setup
+
+### 1. Resolving Missing AndroidX Namespace Checks
+* **Symptom**: Execution fails for task `:app:checkDebugAarMetadata` with error stating that AndroidX dependencies are present but the `android.useAndroidX` property is not enabled.
+* **Resolution**: Create a `gradle.properties` file in the root project directory and add:
+  ```properties
+  android.useAndroidX=true
+  ```
+
+### 2. Missing Resource References in AndroidManifest
+* **Symptom**: LinkApplicationAndroidResourcesTask fails stating resources like `mipmap/ic_launcher` or `mipmap/ic_launcher_round` are missing.
+* **Resolution**: If no launcher icons are present in the resource directory, use the Android system default app icon directly in the manifest:
+  ```xml
+  android:icon="@android:drawable/sym_def_app_icon"
+  ```
+  And remove the `android:roundIcon` reference to compile without resource errors.
