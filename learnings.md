@@ -87,5 +87,11 @@ This document contains key technical learnings acquired during the development o
 * **Symptom**: Running Robolectric JVM tests on JDK 26 fails with `java.lang.IllegalArgumentException at ClassReader.java:200` due to ASM parser bytecode mismatch on newer JDK class structures.
 * **Resolution**: Move tests depending on Android platform runtime architectures (like `WorkManager` or `Context` database wrapper creation) from `src/test/java` to `src/androidTest/java` as instrumented Android JUnit tests, which run natively on the Android emulator/device and bypass Robolectric JVM classloader issues.
 
+### 9. SQLiteOpenHelper Version 0 onCreate Crash for Pre-populated Databases
+* **Symptom**: When copying a pre-populated SQLite database file into the databases directory, accessing it for the first time throws `SQLiteException: view media already exists` during `Schema.create()`.
+* **Cause**: In Android's `SQLiteOpenHelper`, if the database's `PRAGMA user_version` is `0`, the OS assumes the database has not been initialized and triggers `onCreate()`, causing SQLDelight to execute all schemas. If views or indices in the `.sq` files do not check existence, the creation fails.
+* **Resolution**: Ensure all view declarations use `CREATE VIEW IF NOT EXISTS` in [RcnsDatabase.sq](file:///Users/moe/Desktop/rcns%20app/app/src/main/sqldelight/com/rotarynairobis/app/db/RcnsDatabase.sq).
+
+
 
 
