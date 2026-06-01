@@ -44,9 +44,19 @@ val StaticTextPrimary = Color(0xFFF3F2F0)
 val StaticTextSecondary = Color(0xFFC8C7C5)
 val StaticTextMuted = Color(0xFF91908E)
 
-// Helper to load asset string
+// Helper to load JSON checking local storage first, then falling back to assets
 fun loadJsonFromAsset(context: Context, fileName: String): String {
-    return context.assets.open(fileName).bufferedReader().use { it.readText() }
+    val file = java.io.File(context.filesDir, fileName)
+    return if (file.exists()) {
+        try {
+            file.readText()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            context.assets.open(fileName).bufferedReader().use { it.readText() }
+        }
+    } else {
+        context.assets.open(fileName).bufferedReader().use { it.readText() }
+    }
 }
 
 // Helper to get image URL

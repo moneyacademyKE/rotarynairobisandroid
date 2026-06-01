@@ -67,3 +67,21 @@ This document outlines structural and design patterns applied in the **RotaryNai
   4. Build dynamic UI controls (like accordions and tabs) matching web components by maintaining state signals (`activeAvenueId`, `glossarySearchQuery`) and updating them upon user interaction.
 * **Benefit**: Avoids the compile-time and runtime overhead of database schema upgrades and DDL migrations for static informational displays, achieving a clean architectural separation.
 
+---
+
+## 🔁 5. Incremental Sync Pattern via SQLDelight Ledger Appending
+* **Context**: Syncing an offline-first mobile app with a livesite D1 (SQLite) backend database holding an immutable facts ledger, while preserving the Epochal Time Model.
+* **Pattern**:
+  1. Determine the highest transaction ID (`tx_id`) currently stored locally in `posts_facts` and `media_facts`:
+     ```kotlin
+     val currentPostsTxId = queries.getMaxPostsTxId().executeAsOne()
+     val currentMediaTxId = queries.getMaxMediaTxId().executeAsOne()
+     ```
+  2. Send a query to the sync API (`/api/sync`) passing `posts_tx_id` and `media_tx_id` as URL parameters.
+  3. The server queries and returns all facts where `tx_id > client_tx_id`.
+  4. Write the received facts into the client-side database. Because the local current state is resolved inside query-time SQL `VIEW`s (collapsing facts by partitioning by ID and sorting by transaction ID), inserting new facts automatically projects the updated status (including retractions) on the next render.
+  5. Save updated static configurations (like `rotary-basics.json`) directly to the device's internal storage cache.
+  6. Increment a state variable in Jetpack Compose to reactively trigger a reload of database queries and refresh the UI.
+* **Benefit**: Preserves the immutability of historical facts. Syncing is a pure append transaction of facts, making sync logic simple, atomic, and extremely fast.
+
+

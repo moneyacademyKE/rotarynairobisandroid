@@ -104,3 +104,18 @@ getAllPosts:
 SELECT id, text, account, photos_json, hashtags_json, created_at
 FROM posts
 ORDER BY created_at DESC, id DESC;
+
+getMaxPostsTxId:
+SELECT IFNULL(MAX(tx_id), 0) AS max_tx_id FROM posts_facts;
+
+getMaxMediaTxId:
+SELECT IFNULL(MAX(tx_id), 0) AS max_tx_id FROM media_facts;
+
+insertPostFact:
+INSERT INTO posts_facts (id, text, account, photos_json, hashtags_json, is_retraction, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+insertMediaFact:
+INSERT INTO media_facts (file_name, type, snippet, raw_data, is_retraction, created_at)
+VALUES (?, ?, ?, ?, ?, ?);
+

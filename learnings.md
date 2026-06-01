@@ -70,3 +70,13 @@ This document contains key technical learnings acquired during the development o
 * **Symptom**: Expanding the tab layout from 6 to 9 categories causes cards to overflow and truncate off-screen on narrow mobile viewports.
 * **Resolution**: Apply `Modifier.horizontalScroll(rememberScrollState())` to the `Row` container to enable horizontal swipe navigation of categories, matching CSS overflow-x scrolling.
 
+### 5. SQLDelight Scalar Select Return Type
+* **Symptom**: Calling `.executeAsOne().max_tx_id` on a select query returning a single column fails compilation with `Unresolved reference 'max_tx_id'`.
+* **Cause**: SQLDelight projects single-column scalar queries (like `SELECT MAX(tx_id)`) directly to their corresponding JVM primitive/scalar class types (e.g. `Long`), rather than generating a custom row container class wrapper.
+* **Resolution**: Read the returned value directly from `.executeAsOne()` as the scalar result (e.g. `val currentPostsTxId = queries.getMaxPostsTxId().executeAsOne()`).
+
+### 6. JSON Null Mapping Warning in Kotlin
+* **Symptom**: Passing a raw Kotlin literal `null` to `JSONObject.optString(key, null)` throws a compiler warning/type mismatch error stating that the compiler inferred type `Nothing?` where the Java method signature expects `String`.
+* **Resolution**: Safely query the key existence via `this.opt(key)?.toString()` which correctly returns `String?` without compiler warnings.
+
+

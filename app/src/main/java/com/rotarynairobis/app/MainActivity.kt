@@ -45,9 +45,11 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import coil.compose.AsyncImage
 import com.rotarynairobis.app.db.RcnsDatabase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.Locale
+import android.widget.Toast
 
 // Unified Post Model mapped from SQLite facts
 data class PostItem(
@@ -114,6 +116,8 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
     var currentTab by remember { mutableStateOf(TabItem.HOME) }
     var selectedPostForDrawer by remember { mutableStateOf<PostItem?>(null) }
     var searchQuery by remember { mutableStateOf("") }
+    var syncTrigger by remember { mutableStateOf(0) }
+    val coroutineScope = rememberCoroutineScope()
 
     // State loaders for different tabs
     var postsList by remember { mutableStateOf<List<PostItem>>(emptyList()) }
@@ -121,8 +125,8 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
 
     val context = LocalContext.current
 
-    // Trigger data fetch on tab change
-    LaunchedEffect(currentTab, searchQuery) {
+    // Trigger data fetch on tab change or sync reload
+    LaunchedEffect(currentTab, searchQuery, syncTrigger) {
         isLoading = true
         postsList = withContext(Dispatchers.IO) {
             val queries = database.rcnsDatabaseQueries
@@ -268,7 +272,7 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                     .background(ObsidianBlue)
                     .padding(top = 28.dp, bottom = 8.dp)
             ) {
-                // Brand logo container
+                // Brand logo container with sync action
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -291,6 +295,31 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                             color = CopperGold,
                             fontFamily = FontFamily.Serif
                         )
+                    }
+
+                    // Sync Button Aligned to the End of the Header Box
+                    IconButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                Toast.makeText(context, "Syncing with livesite...", Toast.LENGTH_SHORT).show()
+                                val result = SyncService.performSync(context, database)
+                                result.onSuccess { summary ->
+                                    Toast.makeText(
+                                        context,
+                                        "Sync completed! Synced ${summary.postsSynced} posts and ${summary.mediaSynced} media files.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    syncTrigger++ // Force UI data reload
+                                }.onFailure { error ->
+                                    Toast.makeText(context, "Sync failed: ${error.message}", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 16.dp)
+                    ) {
+                        Text("🔄", fontSize = 18.sp)
                     }
                 }
 
