@@ -164,24 +164,36 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
         val flow = when (currentTab) {
             TabItem.HOME -> {
                 queries.getTwitterEvents().asFlow().mapToList(Dispatchers.IO).map { list ->
-                    list.map { row ->
+                    val seenTexts = mutableSetOf<String>()
+                    val uniqueList = mutableListOf<PostItem>()
+                    list.forEach { row ->
                         val photos = parseJsonArray(row.photos_json)
                         val mainPhoto = if (!row.file_name.isNullOrEmpty()) row.file_name else photos.firstOrNull()
                         val finalPhotos = if (mainPhoto != null) listOf(mainPhoto) + photos.filter { it != mainPhoto } else photos
                         val formattedContent = EventParser.reformatEventText(row.text, row.account, row.created_at)
-                        PostItem(
-                            id = row.id,
-                            text = row.text,
-                            account = row.account,
-                            photos = finalPhotos,
-                            hashtags = parseJsonArray(row.hashtags_json),
-                            createdAt = row.created_at,
-                            type = row.type,
-                            snippet = row.snippet,
-                            displayMedia = mainPhoto,
-                            displayContent = formattedContent
-                        )
+                        
+                        val textVal = row.text ?: ""
+                        val normalizedText = textVal.trim().lowercase(Locale.ROOT).replace("\\s+".toRegex(), " ")
+                        
+                        if (!seenTexts.contains(normalizedText)) {
+                            seenTexts.add(normalizedText)
+                            uniqueList.add(
+                                PostItem(
+                                    id = row.id,
+                                    text = row.text,
+                                    account = row.account,
+                                    photos = finalPhotos,
+                                    hashtags = parseJsonArray(row.hashtags_json),
+                                    createdAt = row.created_at,
+                                    type = row.type,
+                                    snippet = row.snippet,
+                                    displayMedia = mainPhoto,
+                                    displayContent = formattedContent
+                                )
+                            )
+                        }
                     }
+                    uniqueList
                 }
             }
             TabItem.PHOTOS -> {
