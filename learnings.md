@@ -60,3 +60,13 @@ This document contains key technical learnings acquired during the development o
   android:icon="@android:drawable/sym_def_app_icon"
   ```
   And remove the `android:roundIcon` reference to compile without resource errors.
+
+### 3. JVM Unit Testing of Android Platform APIs (`org.json`)
+* **Symptom**: Local JUnit tests fail with `java.lang.RuntimeException: Stub!` when calling `JSONObject` or `JSONArray` constructor/methods.
+* **Cause**: Android dependencies are stubbed out on local unit tests by default to force mock-based testing or device instrumentation tests.
+* **Resolution**: Add `testImplementation("org.json:json:20240303")` to `app/build.gradle.kts` to override the stub jar with the real JVM implementation of the JSON parser during tests.
+
+### 4. Horizontally Scrollable Category Pills
+* **Symptom**: Expanding the tab layout from 6 to 9 categories causes cards to overflow and truncate off-screen on narrow mobile viewports.
+* **Resolution**: Apply `Modifier.horizontalScroll(rememberScrollState())` to the `Row` container to enable horizontal swipe navigation of categories, matching CSS overflow-x scrolling.
+

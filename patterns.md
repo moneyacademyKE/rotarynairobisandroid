@@ -46,3 +46,24 @@ This document outlines structural and design patterns applied in the **RotaryNai
   }
   ```
 * **Benefit**: Guarantees immediate, sub-millisecond database queries on first launch, ensuring smooth UX with zero setup time.
+
+---
+
+## 📄 4. Static JSON Assets Lifecycle Pattern
+* **Context**: Displaying non-relational, rarely-changed rich structured data (like interactive avenues of service, historical timelines, and a search-enabled glossary) without complecting the SQLite database schema or queries.
+* **Pattern**:
+  1. Store the structured domain data in `.json` files inside the `assets/` directory.
+  2. Implement an IO helper function in Kotlin to read the asset text:
+     ```kotlin
+     fun loadJsonFromAsset(context: Context, fileName: String): String {
+         return context.assets.open(fileName).bufferedReader().use { it.readText() }
+     }
+     ```
+  3. Load and instantiate the parsed representation using Android's native `org.json.JSONObject` inside a Composable `remember` block to guarantee parser execution happens only once or when context changes:
+     ```kotlin
+     val rawJson = remember { loadJsonFromAsset(context, "rotary-basics.json") }
+     val json = remember(rawJson) { JSONObject(rawJson) }
+     ```
+  4. Build dynamic UI controls (like accordions and tabs) matching web components by maintaining state signals (`activeAvenueId`, `glossarySearchQuery`) and updating them upon user interaction.
+* **Benefit**: Avoids the compile-time and runtime overhead of database schema upgrades and DDL migrations for static informational displays, achieving a clean architectural separation.
+

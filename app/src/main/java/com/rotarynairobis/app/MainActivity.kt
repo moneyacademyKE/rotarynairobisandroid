@@ -12,7 +12,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -101,7 +103,10 @@ enum class TabItem(val title: String, val icon: String) {
     EVENTS("Events", "📅"),
     BIRTHDAYS("Birthdays", "🎂"),
     RECAPS("Recaps", "🎞️"),
-    SEARCH("Search", "🔍")
+    SEARCH("Search", "🔍"),
+    ABOUT("About", "ℹ️"),
+    RCNS("RCNS", "🛡️"),
+    RI_HISTORY("RI History", "📜")
 }
 
 @Composable
@@ -242,6 +247,9 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                         }
                     }
                 }
+                TabItem.ABOUT, TabItem.RCNS, TabItem.RI_HISTORY -> {
+                    emptyList()
+                }
             }
         }
         isLoading = false
@@ -290,8 +298,8 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .align(Alignment.CenterHorizontally),
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -344,6 +352,9 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                             onQueryChange = { searchQuery = it },
                             onItemClick = { selectedPostForDrawer = it }
                         )
+                        TabItem.ABOUT -> AboutPage(context)
+                        TabItem.RCNS -> RcnsPage(context)
+                        TabItem.RI_HISTORY -> RiHistoryPage(context)
                     }
                 }
             }
