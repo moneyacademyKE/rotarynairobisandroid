@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS telegram_raw_facts (
 
 -- 2. Create Current State Views (Resolves Epochal Time)
 -- Note: SQLDelight requires tables/views to be defined. We use facts collapsing.
-CREATE VIEW media AS
+CREATE VIEW IF NOT EXISTS media AS
 SELECT tx_id, file_name, type, snippet, raw_data
 FROM (
     SELECT *, ROW_NUMBER() OVER(PARTITION BY file_name ORDER BY tx_id DESC) AS rn
@@ -41,13 +41,14 @@ FROM (
 )
 WHERE rn = 1 AND is_retraction = 0;
 
-CREATE VIEW posts AS
+CREATE VIEW IF NOT EXISTS posts AS
 SELECT id, text, account, photos_json, hashtags_json, created_at
 FROM (
     SELECT *, ROW_NUMBER() OVER(PARTITION BY id ORDER BY tx_id DESC) AS rn
     FROM posts_facts
 )
 WHERE rn = 1 AND is_retraction = 0;
+
 
 -- 3. Transparent Mutation Triggers (Not required for read-only showcase app)
 
