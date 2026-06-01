@@ -1,11 +1,16 @@
 package com.rotarynairobis.app
 
 import android.content.Context
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import com.rotarynairobis.app.db.RcnsDatabase
 import java.io.FileOutputStream
 import java.io.IOException
 
 object DatabaseHelper {
     const val DATABASE_NAME = "rcns.db"
+
+    @Volatile
+    private var database: RcnsDatabase? = null
 
     fun copyDatabaseIfNeeded(context: Context) {
         val dbPath = context.getDatabasePath(DATABASE_NAME)
@@ -23,4 +28,20 @@ object DatabaseHelper {
             }
         }
     }
+
+    fun getDatabase(context: Context): RcnsDatabase {
+        return database ?: synchronized(this) {
+            database ?: run {
+                val appContext = context.applicationContext
+                copyDatabaseIfNeeded(appContext)
+                val driver = AndroidSqliteDriver(
+                    schema = RcnsDatabase.Schema,
+                    context = appContext,
+                    name = DATABASE_NAME
+                )
+                RcnsDatabase(driver).also { database = it }
+            }
+        }
+    }
 }
+

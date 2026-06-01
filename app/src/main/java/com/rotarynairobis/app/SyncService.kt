@@ -44,13 +44,36 @@ object SyncService {
         return 0L
     }
 
-    suspend fun performSync(context: Context, database: RcnsDatabase): Result<SyncSummary> = withContext(Dispatchers.IO) {
+    fun buildSyncUrl(
+        baseUrl: String,
+        postsTxId: Long,
+        mediaTxId: Long,
+        since: String?,
+        includeStatic: Boolean
+    ): String {
+        val builder = StringBuilder(baseUrl)
+        builder.append("?posts_tx_id=").append(postsTxId)
+        builder.append("&media_tx_id=").append(mediaTxId)
+        if (!since.isNullOrEmpty()) {
+            builder.append("&since=").append(java.net.URLEncoder.encode(since, "UTF-8"))
+        }
+        builder.append("&include_static=").append(includeStatic)
+        return builder.toString()
+    }
+
+    suspend fun performSync(
+        context: Context,
+        database: RcnsDatabase,
+        since: String? = null,
+        includeStatic: Boolean = true,
+        baseUrl: String = SYNC_URL
+    ): Result<SyncSummary> = withContext(Dispatchers.IO) {
         try {
             val queries = database.rcnsDatabaseQueries
             val currentPostsTxId = queries.getMaxPostsTxId().executeAsOne()
             val currentMediaTxId = queries.getMaxMediaTxId().executeAsOne()
 
-            val urlString = "$SYNC_URL?posts_tx_id=$currentPostsTxId&media_tx_id=$currentMediaTxId&include_static=true"
+            val urlString = buildSyncUrl(baseUrl, currentPostsTxId, currentMediaTxId, since, includeStatic)
             val url = URL(urlString)
             val connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "GET"
@@ -116,19 +139,29 @@ object SyncService {
             }
 
             val meta = json.getJSONObject("meta")
-            Result.success(
-                SyncSummary(
-                    postsSynced = posts.length(),
-                    mediaSynced = media.length(),
-                    latestPostsTxId = meta.getLong("latest_posts_tx_id"),
-                    latestMediaTxId = meta.getLong("latest_media_tx_id")
-                )
+            val summary = SyncSummary(
+                postsSynced = posts.length(),
+                mediaSynced = media.length(),
+                latestPostsTxId = meta.getLong("latest_posts_tx_id"),
+                latestMediaTxId = meta.getLong("latest_media_tx_id")
             )
+
+            // Persist the last sync timestamp in shared preferences
+            try {
+                val sharedPrefs = context.getSharedPreferences("rcns_sync_prefs", Context.MODE_PRIVATE)
+                val nowStr = java.time.Instant.now().toString()
+                sharedPrefs.edit().putString("last_sync_timestamp", nowStr).apply()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            Result.success(summary)
         } catch (e: Exception) {
             e.printStackTrace()
             Result.failure(e)
         }
     }
+
 }
 
 data class SyncSummary(

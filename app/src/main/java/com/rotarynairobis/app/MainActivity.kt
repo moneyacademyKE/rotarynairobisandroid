@@ -41,15 +41,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import coil.compose.AsyncImage
 import com.rotarynairobis.app.db.RcnsDatabase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.Locale
 import android.widget.Toast
+import android.content.Context
+
 
 // Unified Post Model mapped from SQLite facts
 data class PostItem(
@@ -111,39 +116,58 @@ enum class TabItem(val title: String, val icon: String) {
     RI_HISTORY("RI History", "📜")
 }
 
+enum class SyncStatusState(val label: String, val color: Color) {
+    IDLE("Up to Date", Color(0xFF4CAF50)),
+    SYNCING("Syncing...", Color(0xFFE5A93C)),
+    ERROR("Sync Failed", Color(0xFFF44336)),
+    OFFLINE("Offline", Color(0xFF9E9E9E))
+}
+
 @Composable
 fun RotaryNairobisApp(database: RcnsDatabase) {
     var currentTab by remember { mutableStateOf(TabItem.HOME) }
     var selectedPostForDrawer by remember { mutableStateOf<PostItem?>(null) }
     var searchQuery by remember { mutableStateOf("") }
-    var syncTrigger by remember { mutableStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
-
-    // State loaders for different tabs
-    var postsList by remember { mutableStateOf<List<PostItem>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-
     val context = LocalContext.current
 
-    // Trigger data fetch on tab change or sync reload
-    LaunchedEffect(currentTab, searchQuery, syncTrigger) {
-        isLoading = true
-        postsList = withContext(Dispatchers.IO) {
-            val queries = database.rcnsDatabaseQueries
-            when (currentTab) {
-                TabItem.HOME -> {
-                    queries.getTwitterEvents().executeAsList().map { row ->
+    // Sync status states
+    var syncStatus by remember { mutableStateOf(SyncStatusState.IDLE) }
+    var lastSyncText by remember { mutableStateOf("Never synced") }
+
+    val sharedPrefs = remember { context.getSharedPreferences("rcns_sync_prefs", Context.MODE_PRIVATE) }
+
+    fun formatLastSyncTime(isoString: String): String {
+        return try {
+            val instant = java.time.Instant.parse(isoString)
+            val zdt = instant.atZone(java.time.ZoneId.systemDefault())
+            val formatter = java.time.format.DateTimeFormatter.ofPattern("MMM dd, HH:mm", Locale.getDefault())
+            zdt.format(formatter)
+        } catch (e: Exception) {
+            isoString.take(16).replace("T", " ")
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val lastTime = sharedPrefs.getString("last_sync_timestamp", null)
+        if (lastTime != null) {
+            lastSyncText = "Synced: " + formatLastSyncTime(lastTime)
+        }
+        // Autonomously register the periodic sync task
+        SyncWorker.schedulePeriodicSync(context)
+    }
+
+    // Observe database queries reactively (Hickey Epochal state stream pattern)
+    val queries = remember(database) { database.rcnsDatabaseQueries }
+
+    val postsList by remember(currentTab, searchQuery) {
+        val flow = when (currentTab) {
+            TabItem.HOME -> {
+                queries.getTwitterEvents().asFlow().mapToList(Dispatchers.IO).map { list ->
+                    list.map { row ->
                         val photos = parseJsonArray(row.photos_json)
-                        val mainPhoto = if (!row.file_name.isNullOrEmpty()) {
-                            row.file_name
-                        } else {
-                            photos.firstOrNull()
-                        }
-                        val finalPhotos = if (mainPhoto != null) {
-                            listOf(mainPhoto) + photos.filter { it != mainPhoto }
-                        } else {
-                            photos
-                        }
+                        val mainPhoto = if (!row.file_name.isNullOrEmpty()) row.file_name else photos.firstOrNull()
+                        val finalPhotos = if (mainPhoto != null) listOf(mainPhoto) + photos.filter { it != mainPhoto } else photos
                         val formattedContent = EventParser.reformatEventText(row.text, row.account, row.created_at)
                         PostItem(
                             id = row.id,
@@ -159,8 +183,10 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                         )
                     }
                 }
-                TabItem.PHOTOS -> {
-                    queries.getInstagramPhotos().executeAsList().map { row ->
+            }
+            TabItem.PHOTOS -> {
+                queries.getInstagramPhotos().asFlow().mapToList(Dispatchers.IO).map { list ->
+                    list.map { row ->
                         PostItem(
                             id = row.id,
                             text = row.text,
@@ -175,8 +201,10 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                         )
                     }
                 }
-                TabItem.EVENTS -> {
-                    queries.getEventPosters().executeAsList().map { row ->
+            }
+            TabItem.EVENTS -> {
+                queries.getEventPosters().asFlow().mapToList(Dispatchers.IO).map { list ->
+                    list.map { row ->
                         PostItem(
                             id = row.id,
                             text = row.text,
@@ -191,8 +219,10 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                         )
                     }
                 }
-                TabItem.BIRTHDAYS -> {
-                    queries.getBirthdays().executeAsList().map { row ->
+            }
+            TabItem.BIRTHDAYS -> {
+                queries.getBirthdays().asFlow().mapToList(Dispatchers.IO).map { list ->
+                    list.map { row ->
                         PostItem(
                             id = row.id,
                             text = row.text,
@@ -207,8 +237,10 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                         )
                     }
                 }
-                TabItem.RECAPS -> {
-                    queries.getRecaps().executeAsList().map { row ->
+            }
+            TabItem.RECAPS -> {
+                queries.getRecaps().asFlow().mapToList(Dispatchers.IO).map { list ->
+                    list.map { row ->
                         PostItem(
                             id = row.id,
                             text = row.text,
@@ -223,8 +255,10 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                         )
                     }
                 }
-                TabItem.SEARCH -> {
-                    val all = queries.getAllPosts().executeAsList().map { row ->
+            }
+            TabItem.SEARCH -> {
+                queries.getAllPosts().asFlow().mapToList(Dispatchers.IO).map { list ->
+                    val all = list.map { row ->
                         val photos = parseJsonArray(row.photos_json)
                         PostItem(
                             id = row.id,
@@ -242,7 +276,6 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                     if (searchQuery.trim().isEmpty()) {
                         emptyList()
                     } else {
-                        // Perform local fuzzy/substring search mapping (matching Orama execution logic)
                         val q = searchQuery.lowercase(Locale.ROOT)
                         all.filter {
                             (it.text?.lowercase(Locale.ROOT)?.contains(q) == true) ||
@@ -251,13 +284,11 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                         }
                     }
                 }
-                TabItem.ABOUT, TabItem.RCNS, TabItem.RI_HISTORY -> {
-                    emptyList()
-                }
             }
+            else -> kotlinx.coroutines.flow.flowOf(emptyList())
         }
-        isLoading = false
-    }
+        flow
+    }.collectAsState(initial = emptyList())
 
     Box(
         modifier = Modifier
@@ -272,56 +303,100 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                     .background(ObsidianBlue)
                     .padding(top = 28.dp, bottom = 8.dp)
             ) {
-                // Brand logo container with sync action
+                // Brand logo container with sync status and action
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    val imageResId = context.resources.getIdentifier("logo", "drawable", context.packageName)
-                    if (imageResId != 0) {
-                        Image(
-                            painter = painterResource(id = imageResId),
-                            contentDescription = "Rotary Club of Nairobi South",
-                            modifier = Modifier.height(52.dp),
-                            contentScale = ContentScale.Inside
-                        )
-                    } else {
-                        Text(
-                            text = "RotaryNairobis",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CopperGold,
-                            fontFamily = FontFamily.Serif
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val imageResId = context.resources.getIdentifier("logo", "drawable", context.packageName)
+                        if (imageResId != 0) {
+                            Image(
+                                painter = painterResource(id = imageResId),
+                                contentDescription = "Rotary Club of Nairobi South",
+                                modifier = Modifier.height(36.dp),
+                                contentScale = ContentScale.Inside
+                            )
+                        } else {
+                            Text(
+                                text = "RotaryNairobis",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CopperGold,
+                                fontFamily = FontFamily.Serif
+                            )
+                        }
+
+                        // Status Badge
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(syncStatus.color.copy(alpha = 0.15f))
+                                .border(1.dp, syncStatus.color.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .background(syncStatus.color, CircleShape)
+                                )
+                                Text(
+                                    text = syncStatus.label,
+                                    color = TextPrimary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
 
-                    // Sync Button Aligned to the End of the Header Box
-                    IconButton(
-                        onClick = {
-                            coroutineScope.launch {
-                                Toast.makeText(context, "Syncing with livesite...", Toast.LENGTH_SHORT).show()
-                                val result = SyncService.performSync(context, database)
-                                result.onSuccess { summary ->
-                                    Toast.makeText(
-                                        context,
-                                        "Sync completed! Synced ${summary.postsSynced} posts and ${summary.mediaSynced} media files.",
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                    syncTrigger++ // Force UI data reload
-                                }.onFailure { error ->
-                                    Toast.makeText(context, "Sync failed: ${error.message}", Toast.LENGTH_LONG).show()
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = lastSyncText,
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
+                        IconButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    syncStatus = SyncStatusState.SYNCING
+                                    val result = SyncService.performSync(context, database)
+                                    result.onSuccess { summary ->
+                                        syncStatus = SyncStatusState.IDLE
+                                        val lastTime = sharedPrefs.getString("last_sync_timestamp", null)
+                                        if (lastTime != null) {
+                                            lastSyncText = "Synced: " + formatLastSyncTime(lastTime)
+                                        }
+                                        Toast.makeText(
+                                            context,
+                                            "Sync completed! Synced ${summary.postsSynced} posts, ${summary.mediaSynced} media files.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }.onFailure { error ->
+                                        syncStatus = SyncStatusState.ERROR
+                                        Toast.makeText(context, "Sync failed: ${error.message}", Toast.LENGTH_LONG).show()
+                                    }
                                 }
                             }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(end = 16.dp)
-                    ) {
-                        Text("🔄", fontSize = 18.sp)
+                        ) {
+                            Text("🔄", fontSize = 16.sp)
+                        }
                     }
                 }
+
 
                 // Category selection pills
                 Row(
@@ -356,7 +431,7 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                 }
             }
 
-            Divider(color = BorderSubtle, modifier = Modifier.fillMaxWidth())
+            HorizontalDivider(color = BorderSubtle, modifier = Modifier.fillMaxWidth())
 
             // Main Content Area
             Box(
@@ -364,29 +439,24 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                if (isLoading) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = CopperGold)
-                    }
-                } else {
-                    when (currentTab) {
-                        TabItem.HOME -> HomeFeed(postsList) { selectedPostForDrawer = it }
-                        TabItem.PHOTOS -> PhotoGrid(postsList) { selectedPostForDrawer = it }
-                        TabItem.EVENTS -> EventGrid(postsList, "No event posters found", "📅") { selectedPostForDrawer = it }
-                        TabItem.BIRTHDAYS -> EventGrid(postsList, "No birthday celebrations found", "🎂") { selectedPostForDrawer = it }
-                        TabItem.RECAPS -> EventGrid(postsList, "No event recaps found yet", "🎞️") { selectedPostForDrawer = it }
-                        TabItem.SEARCH -> SearchFeed(
-                            postsList,
-                            searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            onItemClick = { selectedPostForDrawer = it }
-                        )
-                        TabItem.ABOUT -> AboutPage(context)
-                        TabItem.RCNS -> RcnsPage(context)
-                        TabItem.RI_HISTORY -> RiHistoryPage(context)
-                    }
+                when (currentTab) {
+                    TabItem.HOME -> HomeFeed(postsList) { selectedPostForDrawer = it }
+                    TabItem.PHOTOS -> PhotoGrid(postsList) { selectedPostForDrawer = it }
+                    TabItem.EVENTS -> EventGrid(postsList, "No event posters found", "📅") { selectedPostForDrawer = it }
+                    TabItem.BIRTHDAYS -> EventGrid(postsList, "No birthday celebrations found", "🎂") { selectedPostForDrawer = it }
+                    TabItem.RECAPS -> EventGrid(postsList, "No event recaps found yet", "🎞️") { selectedPostForDrawer = it }
+                    TabItem.SEARCH -> SearchFeed(
+                        postsList,
+                        searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        onItemClick = { selectedPostForDrawer = it }
+                    )
+                    TabItem.ABOUT -> AboutPage(context)
+                    TabItem.RCNS -> RcnsPage(context)
+                    TabItem.RI_HISTORY -> RiHistoryPage(context)
                 }
             }
+
         }
 
         // Slide-up Detail Drawer Overlay (Hickey Context-Driven Sliding Drawer Pattern)

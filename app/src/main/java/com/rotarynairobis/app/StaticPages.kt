@@ -485,8 +485,9 @@ fun AboutPage(context: Context) {
                         lineHeight = 18.sp
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    Divider(color = StaticBorderSubtle)
+                    HorizontalDivider(color = StaticBorderSubtle)
                     Spacer(modifier = Modifier.height(10.dp))
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween

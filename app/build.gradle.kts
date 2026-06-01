@@ -70,10 +70,17 @@ dependencies {
     // Coil
     implementation(libs.coil.compose)
 
+    // WorkManager
+    implementation(libs.androidx.work.runtime.ktx)
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.sqldelight.sqlite.driver)
     testImplementation("org.json:json:20240303")
+    testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.robolectric)
+
+
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

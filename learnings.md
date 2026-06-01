@@ -79,4 +79,13 @@ This document contains key technical learnings acquired during the development o
 * **Symptom**: Passing a raw Kotlin literal `null` to `JSONObject.optString(key, null)` throws a compiler warning/type mismatch error stating that the compiler inferred type `Nothing?` where the Java method signature expects `String`.
 * **Resolution**: Safely query the key existence via `this.opt(key)?.toString()` which correctly returns `String?` without compiler warnings.
 
+### 7. SQLDelight Coroutines Flow vs launched effects
+* **Symptom**: Manual database reloading using LaunchedEffect with custom state trigger integer complects navigation and sync action.
+* **Resolution**: Expose SQLDelight queries directly as Kotlin `Flow`s (using `.asFlow().mapToList(Dispatchers.IO)`) and collect them as state inside Jetpack Compose (`collectAsState()`). This decouples database updates from UI query logic, creating a pure reactive representation of SQLite state.
+
+### 8. Robolectric JDK 26 Bytecode/ASM ClassReader Failure
+* **Symptom**: Running Robolectric JVM tests on JDK 26 fails with `java.lang.IllegalArgumentException at ClassReader.java:200` due to ASM parser bytecode mismatch on newer JDK class structures.
+* **Resolution**: Move tests depending on Android platform runtime architectures (like `WorkManager` or `Context` database wrapper creation) from `src/test/java` to `src/androidTest/java` as instrumented Android JUnit tests, which run natively on the Android emulator/device and bypass Robolectric JVM classloader issues.
+
+
 

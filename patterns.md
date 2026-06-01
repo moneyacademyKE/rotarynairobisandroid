@@ -81,7 +81,26 @@ This document outlines structural and design patterns applied in the **RotaryNai
   3. The server queries and returns all facts where `tx_id > client_tx_id`.
   4. Write the received facts into the client-side database. Because the local current state is resolved inside query-time SQL `VIEW`s (collapsing facts by partitioning by ID and sorting by transaction ID), inserting new facts automatically projects the updated status (including retractions) on the next render.
   5. Save updated static configurations (like `rotary-basics.json`) directly to the device's internal storage cache.
-  6. Increment a state variable in Jetpack Compose to reactively trigger a reload of database queries and refresh the UI.
+  6. Let SQLDelight coroutines Flow stream state changes to the UI reactively, eliminating manual reload signals or complected lifecycle loaders.
 * **Benefit**: Preserves the immutability of historical facts. Syncing is a pure append transaction of facts, making sync logic simple, atomic, and extremely fast.
+
+---
+
+## 📅 6. Constraint-Aware Background Sync Pattern (WorkManager)
+* **Context**: Keeping the client database synced with a remote backend autonomously without drains on battery or data plans.
+* **Pattern**:
+  1. Define a class inheriting from `CoroutineWorker` that fetches current tx IDs, calls the sync service (with `includeStatic = false` to save background bandwidth), and inserts facts.
+  2. Implement an initializer method to enqueue a periodic sync request with WorkManager:
+     ```kotlin
+     val constraints = Constraints.Builder()
+         .setRequiredNetworkType(NetworkType.CONNECTED)
+         .build()
+     val syncRequest = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS)
+         .setConstraints(constraints)
+         .build()
+     ```
+  3. Initialize background sync inside the main activity startup.
+* **Benefit**: Keeps app state fresh automatically and schedules synchronization tasks to respect OS resource constraints.
+
 
 
