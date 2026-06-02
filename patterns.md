@@ -102,5 +102,20 @@ This document outlines structural and design patterns applied in the **RotaryNai
   3. Initialize background sync inside the main activity startup.
 * **Benefit**: Keeps app state fresh automatically and schedules synchronization tasks to respect OS resource constraints.
 
+---
 
-
+## 7. Dual-Key Event Deduplication Pattern
+* **Context**: Avoiding layout duplication when querying database joins where mapping multiple related child rows (like photos associated with a post) causes the root post rows to repeat in query streams.
+* **Pattern**: Track seen identifiers by keeping separate sets for both local IDs and normalized body content (text) during mapper/flow streams:
+  ```kotlin
+  val seenIds = mutableSetOf<Long>()
+  val seenTexts = mutableSetOf<String>()
+  // ... loop ...
+  val normalized = normalize(row.text)
+  if (!seenIds.contains(row.id) && !seenTexts.contains(normalized)) {
+      seenIds.add(row.id)
+      seenTexts.add(normalized)
+      // project Row
+  }
+  ```
+* **Benefit**: Guarantees visual list item uniqueness, neutralizing duplication caused by many-to-one joins without incurring complex distinct subqueries or group-by aggregations in the raw SQLite schema.

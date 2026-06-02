@@ -92,6 +92,16 @@ This document contains key technical learnings acquired during the development o
 * **Cause**: In Android's `SQLiteOpenHelper`, if the database's `PRAGMA user_version` is `0`, the OS assumes the database has not been initialized and triggers `onCreate()`, causing SQLDelight to execute all schemas. If views or indices in the `.sq` files do not check existence, the creation fails.
 * **Resolution**: Ensure all view declarations use `CREATE VIEW IF NOT EXISTS` in [RcnsDatabase.sq](file:///Users/moe/Desktop/rcns%20app/app/src/main/sqldelight/com/rotarynairobis/app/db/RcnsDatabase.sq).
 
+### 10. Kotlin Ternary Syntax Mismatch
+* **Symptom**: Compilation fails with `Syntax error: Unexpected tokens (use ';' to separate expressions on the same line)`.
+* **Cause**: Transpiled or hand-written logic using Java/Javascript style ternary operators (`condition ? val1 : val2` or simple `if (cond) val1 : val2`) is invalid in Kotlin.
+* **Resolution**: Use pure Kotlin block expressions: `if (condition) val1 else val2`.
+
+### 11. Index-Bounded Event Heuristic Fallback
+* **Symptom**: Historical/archived posts featuring generic event trigger words ("join us", "register") pollute the "Upcoming Events" UI feed.
+* **Cause**: Heuristic-based keyword fallbacks (for posts lacking explicit date strings) run indiscriminately across all posts in the timeline without bounds.
+* **Resolution**: Limit keyword fallback classification to the most recent elements (`index < 6`) in the sorted timeline stream, ensuring older posts are naturally classified under previous events.
+
 
 
 

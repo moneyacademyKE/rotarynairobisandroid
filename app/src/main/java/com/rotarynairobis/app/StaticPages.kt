@@ -101,6 +101,111 @@ fun StaticGlassCard(
 // 1. ABOUT PAGE COMPOSABLE
 // -------------------------------------------------------------
 @Composable
+fun InsightDrawerContent(insightObj: JSONObject) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0x1F0067C8))
+            .border(1.dp, StaticBorderSubtle, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        val overview = insightObj.optString("overview", "")
+        if (overview.isNotEmpty()) {
+            Text(
+                text = overview,
+                color = StaticTextSecondary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
+            )
+        }
+
+        val keyFacts = insightObj.optJSONArray("keyFacts")
+        if (keyFacts != null && keyFacts.length() > 0) {
+            Text(
+                text = "📋 Key Facts",
+                color = StaticCopperGold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (i in 0 until keyFacts.length()) {
+                    val fact = keyFacts.optString(i, "")
+                    if (fact.isNotEmpty()) {
+                        Text(
+                            text = "• $fact",
+                            color = StaticTextPrimary,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        val whyItMatters = insightObj.optString("whyItMatters", "")
+        if (whyItMatters.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x1AE5A93C))
+                    .border(1.dp, StaticCopperGold.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                    .padding(10.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "💡 Why It Matters",
+                        color = StaticCopperGold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = whyItMatters,
+                        color = StaticTextPrimary,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+        }
+
+        val districtConnection = insightObj.optString("districtConnection", "")
+        if (districtConnection.isNotEmpty()) {
+            Text(
+                text = "🌍 District Connection",
+                color = StaticCopperGold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = districtConnection,
+                color = StaticTextPrimary,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
+            )
+        }
+
+        val tip = insightObj.optString("tip", "")
+        if (tip.isNotEmpty()) {
+            Text(
+                text = "⭐ Pro Tip: $tip",
+                color = StaticCopperGold,
+                fontSize = 11.sp,
+                fontStyle = FontStyle.Italic,
+                lineHeight = 15.sp
+            )
+        }
+    }
+}
+
+// -------------------------------------------------------------
+// 1. ABOUT PAGE COMPOSABLE
+// -------------------------------------------------------------
+@Composable
 fun AboutPage(context: Context) {
     val rawJson = remember { loadJsonFromAsset(context, "rotary-basics.json") }
     val json = remember(rawJson) { JSONObject(rawJson) }
@@ -118,6 +223,12 @@ fun AboutPage(context: Context) {
     val areasOfFocusTitle = remember(json) { json.getString("areasOfFocusTitle") }
     val areasOfFocusArray = remember(json) { json.getJSONArray("areasOfFocus") }
 
+    val committeesTitle = remember(json) { json.optString("committeesTitle", "Club Leadership & Committees") }
+    val committeesIntro = remember(json) { json.optString("committeesIntro", "") }
+    val committeesArray = remember(json) { json.optJSONArray("committees") }
+
+    val districtTransition = remember(json) { json.optJSONObject("districtTransition") }
+
     val foundationFacts = remember(json) { json.getJSONObject("foundationFacts") }
     val polioEradication = remember(json) { json.getJSONObject("polioEradication") }
     val numbers = remember(json) { json.getJSONObject("numbers") }
@@ -126,6 +237,12 @@ fun AboutPage(context: Context) {
 
     var activeAvenueId by remember { mutableStateOf("club") }
     var glossarySearchQuery by remember { mutableStateOf("") }
+    
+    val expandedFourWay = remember { mutableStateMapOf<Int, Boolean>() }
+    val expandedAvenues = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedFocus = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedCommittees = remember { mutableStateMapOf<String, Boolean>() }
+    var expandedDistrictTransition by remember { mutableStateOf(false) }
     val expandedGlossaryTerms = remember { mutableStateMapOf<String, Boolean>() }
 
     LazyColumn(
@@ -270,37 +387,63 @@ fun AboutPage(context: Context) {
                     val id = itemObj.getInt("id")
                     val question = itemObj.getString("question")
                     val desc = itemObj.getString("description")
+                    val insight = itemObj.optJSONObject("insight")
+                    val isExpanded = expandedFourWay[id] ?: false
 
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(StaticPanelBg)
-                            .border(1.dp, StaticBorderSubtle, RoundedCornerShape(16.dp))
-                            .padding(16.dp)
+                            .border(1.dp, if (isExpanded) StaticBorderFocus else StaticBorderSubtle, RoundedCornerShape(16.dp))
+                            .clickable(enabled = insight != null) {
+                                expandedFourWay[id] = !isExpanded
+                            }
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        // Giant ghost number watermark
-                        Text(
-                            text = "0$id",
-                            color = Color(0x0DE5A93C), // ultra transparent gold
-                            fontSize = 44.sp,
-                            fontWeight = FontWeight.Black,
-                            modifier = Modifier.align(Alignment.TopEnd)
-                        )
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            // Giant ghost number watermark
+                            Text(
+                                text = "0$id",
+                                color = Color(0x0DE5A93C), // ultra transparent gold
+                                fontSize = 44.sp,
+                                fontWeight = FontWeight.Black,
+                                modifier = Modifier.align(Alignment.TopEnd)
+                            )
 
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = question,
-                                color = StaticCopperGold,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = desc,
-                                color = StaticTextSecondary,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp
-                            )
+                            Column(modifier = Modifier.padding(end = 40.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = question,
+                                        color = StaticCopperGold,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    if (insight != null) {
+                                        Text(
+                                            text = if (isExpanded) "▲" else "▼",
+                                            color = StaticCopperGold,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = desc,
+                                    color = StaticTextSecondary,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+
+                        if (insight != null) {
+                            AnimatedVisibility(visible = isExpanded) {
+                                InsightDrawerContent(insightObj = insight)
+                            }
                         }
                     }
                 }
@@ -373,26 +516,47 @@ fun AboutPage(context: Context) {
                     }
                     selected
                 }
+                val avenueInsight = activeAvenue.optJSONObject("insight")
+                val isAvenueExpanded = expandedAvenues[activeAvenueId] ?: false
 
-                StaticGlassCard(borderColor = StaticBorderFocus) {
+                StaticGlassCard(
+                    modifier = Modifier.clickable(enabled = avenueInsight != null) {
+                        expandedAvenues[activeAvenueId] = !isAvenueExpanded
+                    },
+                    borderColor = if (isAvenueExpanded) StaticBorderFocus else StaticBorderSubtle
+                ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(Color(0x33E5A93C), CircleShape),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(text = activeAvenue.getString("icon"), fontSize = 24.sp)
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(Color(0x33E5A93C), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(text = activeAvenue.getString("icon"), fontSize = 24.sp)
+                            }
+                            Text(
+                                text = activeAvenue.getString("title"),
+                                color = StaticCopperGold,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
-                        Text(
-                            text = activeAvenue.getString("title"),
-                            color = StaticCopperGold,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (avenueInsight != null) {
+                            Text(
+                                text = if (isAvenueExpanded) "Hide Insights ▲" else "View Insights ▼",
+                                color = StaticCopperGold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
@@ -401,6 +565,12 @@ fun AboutPage(context: Context) {
                         fontSize = 13.sp,
                         lineHeight = 20.sp
                     )
+
+                    if (avenueInsight != null) {
+                        AnimatedVisibility(visible = isAvenueExpanded) {
+                            InsightDrawerContent(insightObj = avenueInsight)
+                        }
+                    }
                 }
             }
         }
@@ -420,29 +590,388 @@ fun AboutPage(context: Context) {
                 // List areas of focus
                 for (i in 0 until areasOfFocusArray.length()) {
                     val focus = areasOfFocusArray.getJSONObject(i)
+                    val id = focus.getString("id")
                     val title = focus.getString("title")
                     val desc = focus.getString("description")
                     val icon = focus.getString("icon")
+                    val insight = focus.optJSONObject("insight")
+                    val isExpanded = expandedFocus[id] ?: false
 
-                    StaticGlassCard {
+                    StaticGlassCard(
+                        modifier = Modifier.clickable(enabled = insight != null) {
+                            expandedFocus[id] = !isExpanded
+                        },
+                        borderColor = if (isExpanded) StaticBorderFocus else StaticBorderSubtle
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(text = icon, fontSize = 28.sp)
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = title,
-                                    color = StaticCopperGold,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = title,
+                                        color = StaticCopperGold,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    if (insight != null) {
+                                        Text(
+                                            text = if (isExpanded) "▲" else "▼",
+                                            color = StaticCopperGold,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
                                 Text(
                                     text = desc,
                                     color = StaticTextSecondary,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp
                                 )
+                            }
+                        }
+
+                        if (insight != null) {
+                            AnimatedVisibility(visible = isExpanded) {
+                                InsightDrawerContent(insightObj = insight)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Club Leadership & Committees
+        if (committeesArray != null && committeesArray.length() > 0) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = committeesTitle,
+                        color = StaticCopperGold,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif,
+                        fontStyle = FontStyle.Italic
+                    )
+                    if (committeesIntro.isNotEmpty()) {
+                        Text(
+                            text = committeesIntro,
+                            color = StaticTextSecondary,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+
+                    for (i in 0 until committeesArray.length()) {
+                        val comm = committeesArray.getJSONObject(i)
+                        val id = comm.getString("id")
+                        val title = comm.getString("title")
+                        val desc = comm.getString("description")
+                        val icon = comm.getString("icon")
+                        val insight = comm.optJSONObject("insight")
+                        val isExpanded = expandedCommittees[id] ?: false
+
+                        StaticGlassCard(
+                            modifier = Modifier.clickable(enabled = insight != null) {
+                                expandedCommittees[id] = !isExpanded
+                            },
+                            borderColor = if (isExpanded) StaticCopperGold else StaticBorderSubtle
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .background(Color(0x1AE5A93C), CircleShape)
+                                        .border(1.dp, StaticCopperGold.copy(alpha = 0.4f), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = icon, fontSize = 20.sp)
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = title,
+                                            color = StaticCopperGold,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        if (insight != null) {
+                                            Text(
+                                                text = if (isExpanded) "▲" else "▼",
+                                                color = StaticCopperGold,
+                                                fontSize = 10.sp
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = desc,
+                                        color = StaticTextSecondary,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp
+                                    )
+                                }
+                            }
+
+                            if (insight != null) {
+                                AnimatedVisibility(visible = isExpanded) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 12.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0x1F0067C8))
+                                            .border(1.dp, StaticBorderSubtle, RoundedCornerShape(8.dp))
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        val overview = insight.optString("overview", "")
+                                        if (overview.isNotEmpty()) {
+                                            Text(
+                                                text = overview,
+                                                color = StaticTextSecondary,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp
+                                            )
+                                        }
+
+                                        val howTheyDoIt = insight.optJSONArray("howTheyDoIt")
+                                        if (howTheyDoIt != null && howTheyDoIt.length() > 0) {
+                                            Text(
+                                                text = "⚙️ How They Do It",
+                                                color = StaticCopperGold,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                for (j in 0 until howTheyDoIt.length()) {
+                                                    val step = howTheyDoIt.optString(j, "")
+                                                    Text(
+                                                        text = "• $step",
+                                                        color = StaticTextPrimary,
+                                                        fontSize = 11.sp,
+                                                        lineHeight = 15.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        val topAchievements = insight.optJSONArray("topAchievements")
+                                        if (topAchievements != null && topAchievements.length() > 0) {
+                                            Text(
+                                                text = "🏆 Key Achievements",
+                                                color = StaticCopperGold,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                for (j in 0 until topAchievements.length()) {
+                                                    val ach = topAchievements.optString(j, "")
+                                                    Text(
+                                                        text = "• $ach",
+                                                        color = StaticTextPrimary,
+                                                        fontSize = 11.sp,
+                                                        lineHeight = 15.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        val example = insight.optString("example", "")
+                                        if (example.isNotEmpty()) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(Color(0x16E5A93C))
+                                                    .padding(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = "💡 Example: $example",
+                                                    color = StaticTextPrimary,
+                                                    fontSize = 11.sp,
+                                                    fontStyle = FontStyle.Italic,
+                                                    lineHeight = 15.sp
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Historic District Reorganization
+        if (districtTransition != null) {
+            item {
+                val transTitle = districtTransition.optString("title", "Historic District Reorganization")
+                val transIntro = districtTransition.optString("intro", "")
+                val transRationale = districtTransition.optString("rationale", "")
+                val transAssignment = districtTransition.optString("rcnsAssignment", "")
+                val transOldDist = districtTransition.optString("oldDistrict", "")
+                val newDistArray = districtTransition.optJSONArray("newDistricts")
+
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = transTitle,
+                        color = StaticCopperGold,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif,
+                        fontStyle = FontStyle.Italic
+                    )
+                    Text(
+                        text = transIntro,
+                        color = StaticTextSecondary,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+
+                    StaticGlassCard(
+                        modifier = Modifier.clickable {
+                            expandedDistrictTransition = !expandedDistrictTransition
+                        },
+                        borderColor = if (expandedDistrictTransition) StaticBorderFocus else StaticBorderSubtle
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(text = "🗺️", fontSize = 22.sp)
+                                Column {
+                                    Text(
+                                        text = "Effective July 1, 2026",
+                                        color = StaticCopperGold,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Reorganization of $transOldDist",
+                                        color = StaticTextPrimary,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                            Text(
+                                text = if (expandedDistrictTransition) "▲" else "▼",
+                                color = StaticCopperGold,
+                                fontSize = 12.sp
+                            )
+                        }
+
+                        AnimatedVisibility(visible = expandedDistrictTransition) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                if (transRationale.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = "Why the Reorganization?",
+                                            color = StaticCopperGold,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = transRationale,
+                                            color = StaticTextSecondary,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp
+                                        )
+                                    }
+                                }
+
+                                if (newDistArray != null && newDistArray.length() > 0) {
+                                    Text(
+                                        text = "New District Split Structure",
+                                        color = StaticCopperGold,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        for (j in 0 until newDistArray.length()) {
+                                            val dist = newDistArray.getJSONObject(j)
+                                            val dName = dist.optString("name", "")
+                                            val dCoverage = dist.optString("coverage", "")
+                                            val dFocus = dist.optString("focus", "")
+
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(Color(0x1F0067C8))
+                                                    .border(1.dp, StaticBorderSubtle, RoundedCornerShape(8.dp))
+                                                    .padding(10.dp)
+                                            ) {
+                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(
+                                                        text = dName,
+                                                        color = StaticCopperGold,
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    Text(
+                                                        text = "Coverage: $dCoverage",
+                                                        color = StaticTextPrimary,
+                                                        fontSize = 11.sp
+                                                    )
+                                                    Text(
+                                                        text = "Strategic Focus: $dFocus",
+                                                        color = StaticTextSecondary,
+                                                        fontSize = 11.sp,
+                                                        lineHeight = 14.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (transAssignment.isNotEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0x1AE5A93C))
+                                            .border(1.dp, StaticCopperGold.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                                            .padding(10.dp)
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = "🌍 RCNS Assignment Details",
+                                                color = StaticCopperGold,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = transAssignment,
+                                                color = StaticTextPrimary,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

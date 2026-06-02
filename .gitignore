@@ -1,6 +1,8 @@
 .gradle
 /local.properties
 /build
+/*/build
+.kotlin
 .cxx
 *.apk
 .DS_Store

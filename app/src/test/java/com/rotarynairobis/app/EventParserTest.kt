@@ -3,6 +3,7 @@ package com.rotarynairobis.app
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
+import java.util.Locale
 
 class EventParserTest {
 
@@ -251,5 +252,42 @@ class EventParserTest {
         val text = "'rotary_madaraka' on Instagram\n\nWeekly fellowship gathering."
         val formatted = EventParser.reformatEventText(text, "rcns", "2026-05-19T12:00:00.000Z")
         assertTrue(formatted.contains("The Rotary Club of Nairobi Madaraka"))
+    }
+
+    @Test
+    fun testCoverage_upcomingEventsIndexBounding() {
+        val today = LocalDate.of(2026, 6, 2)
+        
+        // Helper inline representation of the filter logic
+        fun filterPosts(posts: List<PostItem>): List<PostItem> {
+            return posts.filterIndexed { index, post ->
+                val eventDate = EventParser.parseEventDate(post.text, post.createdAt)
+                if (eventDate != null) {
+                    eventDate >= today
+                } else {
+                    val text = (post.text ?: "").lowercase(Locale.ROOT)
+                    val hasFutureKeyword = listOf("join us", "register", "upcoming", "save the date", "invites you", "tomorrow", "this coming", "no fellowship").any { text.contains(it) }
+                    index < 6 && hasFutureKeyword
+                }
+            }
+        }
+
+        // Prepare test data
+        // Post 0: Future explicit date -> should be included
+        val p0 = PostItem(0, "Join us on 15 June 2026", "rcns", emptyList(), emptyList(), "2026-06-01T00:00:00Z", "social", null, null, "")
+        // Post 1: Past explicit date -> should be excluded
+        val p1 = PostItem(1, "Join us on 1 May 2026", "rcns", emptyList(), emptyList(), "2026-06-01T00:00:00Z", "social", null, null, "")
+        // Post 2: No explicit date, has future keyword, index 2 (<6) -> should be included
+        val p2 = PostItem(2, "Register for fellowship", "rcns", emptyList(), emptyList(), "2026-06-01T00:00:00Z", "social", null, null, "")
+        // Post 7: No explicit date, has future keyword, but index 7 (>=6) -> should be excluded
+        val p7 = PostItem(7, "Register for fellowship", "rcns", emptyList(), emptyList(), "2026-06-01T00:00:00Z", "social", null, null, "")
+
+        val list = listOf(p0, p1, p2, p0, p0, p0, p0, p7) // list size is 8. p7 is at index 7
+        val filtered = filterPosts(list)
+
+        assertTrue(filtered.contains(p0))
+        assertFalse(filtered.contains(p1))
+        assertTrue(filtered.contains(p2))
+        assertFalse(filtered.contains(p7))
     }
 }

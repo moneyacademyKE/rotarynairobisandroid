@@ -164,6 +164,7 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
         val flow = when (currentTab) {
             TabItem.HOME -> {
                 queries.getTwitterEvents().asFlow().mapToList(Dispatchers.IO).map { list ->
+                    val seenIds = mutableSetOf<Long>()
                     val seenTexts = mutableSetOf<String>()
                     val uniqueList = mutableListOf<PostItem>()
                     list.forEach { row ->
@@ -175,7 +176,8 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
                         val textVal = row.text ?: ""
                         val normalizedText = textVal.trim().lowercase(Locale.ROOT).replace("\\s+".toRegex(), " ")
                         
-                        if (!seenTexts.contains(normalizedText)) {
+                        if (!seenIds.contains(row.id) && !seenTexts.contains(normalizedText)) {
+                            seenIds.add(row.id)
                             seenTexts.add(normalizedText)
                             uniqueList.add(
                                 PostItem(
@@ -489,15 +491,15 @@ fun RotaryNairobisApp(database: RcnsDatabase) {
 fun HomeFeed(posts: List<PostItem>, onItemClick: (PostItem) -> Unit) {
     val today = remember { LocalDate.now() }
     val upcoming = remember(posts) {
-        posts.filter { post ->
+        posts.filterIndexed { index, post ->
             val eventDate = EventParser.parseEventDate(post.text, post.createdAt)
             if (eventDate != null) {
                 eventDate >= today
             } else {
                 // Heuristic fallback for upcoming keyword matching
                 val text = (post.text ?: "").lowercase(Locale.ROOT)
-                val hasFutureKeyword = listOf("join us", "register", "upcoming", "save the date", "invites you", "tomorrow", "this coming").any { text.contains(it) }
-                hasFutureKeyword
+                val hasFutureKeyword = listOf("join us", "register", "upcoming", "save the date", "invites you", "tomorrow", "this coming", "no fellowship").any { text.contains(it) }
+                index < 6 && hasFutureKeyword
             }
         }
     }
